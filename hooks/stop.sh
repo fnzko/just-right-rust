@@ -9,6 +9,7 @@ git rev-parse --is-inside-work-tree >/dev/null 2>&1 || exit 0
 : >> "$state.untracked"
 : >> "$state.reports"
 [ "$(wc -l < "$state.reports")" -lt 3 ] || exit 0
+# The snapshot SessionStart took, so changes already uncommitted then are not counted.
 base=$(cat "$state.base")
 [ "$base" != none ] || base=$(git hash-object -t tree /dev/null)
 case "$base" in *[!0-9a-f]*) exit 0 ;; esac
