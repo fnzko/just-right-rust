@@ -17,3 +17,14 @@ command = { script = "hooks/session-start.sh" }
 name = "rust-rules-stop"
 event = "Stop"
 command = { script = "hooks/stop.sh" }
+
+[[hooks]]
+name = "rust-rules-clippy"
+event = "PostToolUse"
+matcher = "Edit|Write|MultiEdit|Bash"
+command = { script = "hooks/clippy.sh" }
+
+[subcommand.just-right-rust]
+description = "Write the just-right-rust Clippy lints into this Cargo project (run `symposium just-right-rust lints`)"
+audience = "humans"
+command = { script = "lints/apply.sh" }

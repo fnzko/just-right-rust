@@ -1,0 +1,39 @@
+[rust-error-discipline]
+unwrap_used = "warn"
+expect_used = "warn"
+indexing_slicing = "warn"
+string_slice = "warn"
+panic = "warn"
+todo = "warn"
+unimplemented = "warn"
+as_conversions = "warn"
+cast_possible_truncation = "warn"
+cast_sign_loss = "warn"
+cast_possible_wrap = "warn"
+let_underscore_must_use = "warn"
+unused_result_ok = "warn"
+map_err_ignore = "warn"
+result_unit_err = "warn"
+
+[rust-domain-types]
+partial_pub_fields = "warn"
+
+[rust-ownership]
+needless_pass_by_value = "warn"
+needless_pass_by_ref_mut = "warn"
+redundant_clone = "warn"
+implicit_clone = "warn"
+unnecessary_to_owned = "warn"
+cmp_owned = "warn"
+needless_collect = "warn"
+
+[rust-keep-it-simple]
+unnecessary_wraps = "warn"
+manual_let_else = "warn"
+needless_for_each = "warn"
+dbg_macro = "warn"
+allow_attributes = "warn"
+allow_attributes_without_reason = "warn"
+
+[rust-test-quality]
+assertions_on_result_states = "warn"

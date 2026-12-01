@@ -51,4 +51,40 @@ stop "$T/k" K; expect 2 1 "untyped error" "K only the String error is an untyped
 
 Q="$T/q\"uote"; repo "$Q"; start "$Q" Q; printf 'pub fn p() { None::<u8>.unwrap(); }\n' >> "$Q/src/lib.rs"
 stop "$Q" Q; expect 2 1 "panic on failure" "L directory name with a quote"
+if cargo clippy --version >/dev/null 2>&1; then
+  crate() { mkdir -p "$1/src" && (cd "$1" && git init -q && printf '[package]\nname = "t"\nversion = "0.1.0"\nedition = "2021"\n' > Cargo.toml && printf 'target\n' > .gitignore && printf 'pub fn old(v: &[u8]) -> u8 { v[0] }\n' > src/lib.rs && git add -A && git -c user.name=t -c user.email=t@example.invalid commit -qm start); }
+  post() { (cd "$1" && printf '{"PostToolUse":{"tool_name":"Write","session_id":"%s","cwd":"x"}}' "$2" | $SH "$H/clippy.sh" >"$T/err"; echo $? >"$T/code"); }
+  settle() { i=0; for l in "$XDG_STATE_HOME"/just-right-rust/*.clippy.lock; do while [ -d "$l" ] && [ $i -lt 120 ]; do sleep 1; i=$((i + 1)); done; done; }
+
+  crate "$T/m"; start "$T/m" M; sleep 1; printf 'pub fn p(t: &str) -> u16 { t.parse().expect("n") }\npub fn w(x: u64) -> u32 { x as u32 }\n' >> "$T/m/src/lib.rs"
+  post "$T/m" M; expect 0 0 "warning" "M first call starts clippy and returns"
+  settle; post "$T/m" M; expect 0 1 "src/lib.rs:2: used .expect()" "M the new expect is reported"
+  expect 0 0 "indexing" "M the line that was already there is not"
+  expect 0 1 "may truncate" "M the new cast is reported"
+  post "$T/m" M; expect 0 0 "warning" "M nothing is reported twice"
+
+  crate "$T/n"; start "$T/n" N; sleep 1; printf 'pub fn f(v: &[u8]) -> u8 { v[1] }\n#[cfg(test)]\nmod t { #[test] fn t() { let v: u8 = "1".parse().unwrap(); assert_eq!(v, 1); } }\n' >> "$T/n/src/lib.rs"
+  stop "$T/n" N; expect 2 1 "src/lib.rs:2: indexing may panic" "N stop waits for clippy and reports"
+  expect 2 0 "unwrap" "N unwrap in a test is not reported"
+
+  crate "$T/p"; (cd "$T/p" && $SH "$H/../lints/apply.sh" lints >/dev/null && $SH "$H/../lints/apply.sh" lints > "$T/err"); echo 0 > "$T/code"; expect 0 1 "already set" "P applying the lints twice changes nothing"
+  (cd "$T/p" && cargo clippy -q 2>&1 | grep -c "indexing may panic" > "$T/err"); expect 0 1 "^1$" "P plain cargo clippy reports the lints"
+
+  crate "$T/r"; printf '\n[profile.release]\npanic = "abort"\n' >> "$T/r/Cargo.toml"; (cd "$T/r" && $SH "$H/../lints/apply.sh" lints >/dev/null)
+  grep -c '^panic = "warn"' "$T/r/Cargo.toml" > "$T/err"; expect 0 1 "^1$" "R a key of another table does not count as the lint being set"
+
+  crate "$T/s"; printf '\n[lints.clippy]\nexpect_used = "allow"\n' >> "$T/s/Cargo.toml"; printf '[[disallowed-types]]\npath = "std::collections::HashMap"\n' > "$T/s/clippy.toml"
+  (cd "$T/s" && git add -A && git -c user.name=t -c user.email=t@example.invalid commit -qm lints); start "$T/s" S; sleep 1
+  printf 'pub fn p(t: &str) -> u16 { t.parse().expect("n") }\npub fn f(v: &[u8]) -> u8 { v[1] }\npub fn m() -> std::collections::HashMap<u8, u8> { Default::default() }\n#[cfg(test)]\nmod t { #[test] fn t() { let v: u8 = "1".parse().unwrap(); assert_eq!(v, 1); } }\n' >> "$T/s/src/lib.rs"
+  stop "$T/s" S; expect 2 0 "used .expect" "S a lint the project allows stays off"
+  expect 2 1 "indexing may panic" "S a lint the project does not set is reported"
+  expect 2 1 "disallowed" "S the project's clippy.toml still applies"
+  expect 2 0 "unwrap" "S unwrap in a test is not reported"
+
+  lints="$H/../lints"; . "$lints/lints.sh"; echo 0 > "$T/code"
+  jrr_lints | grep -vc '= "warn"$' > "$T/err"; expect 0 1 "^0$" "U every lint in the list is a warning"
+  (cd "$T/m" && cargo clippy -q -- $(jrr_lints | sed 's/ .*//; s/^/-Wclippy::/') 2>&1 | grep -c "unknown lint" > "$T/err"); expect 0 1 "^0$" "U every lint in the list exists"
+else
+  echo "skip clippy cases: cargo clippy is not installed"
+fi
 exit $failed

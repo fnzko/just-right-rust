@@ -25,11 +25,13 @@ findings=$(
     done
   } 2>/dev/null | awk -v seen="$state.seen" -v skip="$state.untracked" -f "$dir/added-lines.awk"
 )
-[ -n "$findings" ] || exit 0
+warnings=$(sh "$dir/clippy.sh" --stop "$state")
+[ -n "$findings" ] || [ -n "$warnings" ] || exit 0
 echo report >> "$state.reports"
 {
   printf '%s\n' "just-right-rust check: findings in the Rust lines this session added."
-  printf '%s\n' "$findings"
-  printf '%s\n' "Fix each one in the lines you added, changing existing code just enough where that is what it takes. That the existing code does the same is not a reason to keep one. Keep a finding only when the rule does not apply to that line, and say why in one line. Then finish."
+  [ -z "$findings" ] || printf '%s\n' "$findings"
+  [ -z "$warnings" ] || printf 'Clippy:\n%s\n' "$warnings"
+  printf '%s\n' "Fix each one in the lines you added, changing existing code just enough where that is what it takes. That the existing code does the same is not a reason to keep one. Do not silence a lint with #[allow] or #[expect]. Keep a finding only when the rule does not apply to that line, and say why in one line. Then finish."
 } >&2
 exit 2
