@@ -23,7 +23,7 @@ When the request is to add a feature or fix a bug:
 ## Types
 
 - known values are compared as enum variants, not as strings;
-- outside wire types, identifiers of different kinds are not the same primitive, and map keys are typed;
+- identifiers of different kinds are not the same primitive, and map keys are typed, in wire types too;
 - types with a validity rule have no `pub` field, infallible `From` or plain `Deserialize`;
 - `Option` and `bool` fields that change together are one enum;
 - "not set" is `Option`, not `-1`, `0` or `""`;

@@ -65,7 +65,7 @@ fn grant(user: &UserId, role: &RoleId) {}
 
 - `grant(role, user)` compiles with strings and fails with newtypes. Typed map keys (`HashMap<UserId, Vec<RoleId>>`) get the same protection.
 - Keep the field private and expose reads through `as_str()`, `AsRef<str>` and `Display`.
-- For a newtype without a validity rule, `#[serde(transparent)]` keeps the wire format. Validated types use `try_from` instead; the two attributes do not combine.
+- For a newtype without a validity rule, `#[serde(transparent)]` keeps the wire format, so wire structs take the newtype too. Validated types use `try_from` instead; the two attributes do not combine.
 
 ## Put state-dependent data on enum variants
 
@@ -178,7 +178,7 @@ struct Settings { timeout: Duration, data_dir: PathBuf }
 Before finishing, verify in the diff:
 
 - known values are compared as enum variants, not as strings;
-- outside wire types, identifiers of different kinds are not the same primitive, and map keys are typed;
+- identifiers of different kinds are not the same primitive, and map keys are typed, in wire types too;
 - types with a validity rule have no `pub` field, infallible `From` or plain `Deserialize`;
 - `Option` and `bool` fields that change together are one enum;
 - "not set" is `Option`, not `-1`, `0` or `""`;
