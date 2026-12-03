@@ -11,9 +11,10 @@ Measure before you change code for performance. Do not guess at the cause of a s
 
 Measure with [dial9](https://github.com/dial9-rs/dial9) when you can. It records CPU and memory profiles, Tokio events and your own events into one trace, for async and non-async programs alike.
 
-- dial9 is a dependency of the project, with build flags and setup code in the `main` of the binary being measured. For a library, that binary is an example or benchmark that runs the code under study, and dial9 is a dev-dependency. Before adding it, tell the user that and ask whether it is OK. Recommend keeping it afterwards for later measurements.
-- Follow the [dial9 README](https://github.com/dial9-rs/dial9/blob/main/README.md) for setup, features, build flags and analysis; do not improvise them.
-- Once the project depends on `dial9`, run `cargo agents sync` to install the skills dial9 ships for analyzing its traces, and use them.
+- dial9 is a dependency of the project, with build flags and setup code in the `main` of the binary being measured. For a library, that binary is an example or benchmark that runs the code under study, and dial9 is a dev-dependency. If the project does not depend on it yet, tell the user that and ask whether it is OK to add it. Recommend keeping it afterwards for later measurements.
+- dial9 ships skills for this: `dial9-setup` to instrument the program and record a trace, and `dial9-toolkit` to analyze it (start with its `analyze.js`, which needs Node.js), plus the skills it points to for what the analysis flags. Use them instead of improvising setup, build flags or trace parsing.
+- When those skills are not loaded, read them from the dial9 source: `cargo agents crate-info dial9` prints its path, and each skill is `skills/<name>/SKILL.md` there. Skills installed during a session often load only in the next one, so do this right after adding the dependency too.
+- If the dial9 version has no `dial9-setup` skill, follow the [dial9 README](https://github.com/dial9-rs/dial9/blob/main/README.md) for setup.
 
 ## When dial9 does not fit
 
